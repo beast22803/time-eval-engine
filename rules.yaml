@@ -1,0 +1,142 @@
+# =====================================================================
+# Rule configuration for the Time Evaluation Engine
+# =====================================================================
+#
+# Each rule produces one wage (a named time duration).
+# Rules run top to bottom. A rule may use wages defined ABOVE it.
+#
+# Fields of a rule
+# ----------------
+#   name      Name of the wage that is produced.                (required)
+#   period    day | week | month                                (required)
+#             The wage is produced once per day, week or month.
+#             Weeks run Monday to Sunday.
+#   when      Which days are taken into account.                (optional)
+#               weekdays:      [MON, TUE, WED, THU, FRI, SAT, SUN]
+#               publicHoliday: true | false
+#             Without "when", every day counts.
+#   value     What is measured.                                 (required)
+#   subtract  List of things taken away from the value.         (optional)
+#   min       Lower limit of the result, e.g. 0h.               (optional)
+#   max       Upper limit of the result, e.g. 2h.               (optional)
+#   output    false = helper wage, used by other rules only,    (optional)
+#             not shown in the result. Default is true.
+#
+# What "value" and "subtract" can contain
+# ---------------------------------------
+#   attendance                All attended time (gaps are not counted).
+#   attendanceInsideWindow    Attended time inside the expected window.
+#   attendanceOutsideWindow   Attended time outside the expected window.
+#   expectedDuration          Expected working duration from the daily info.
+#   8h, 7h30m, 45m            A fixed duration.
+#   wage: SomeName            The result of another rule.
+#
+# For a week or month rule, every item is added up over the days of that
+# period (only the days allowed by "when").
+# =====================================================================
+
+rules:
+
+  # -------------------------------------------------------------------
+  # Scenario 1: Attendance duration
+  # -------------------------------------------------------------------
+  - name: Attendance
+    period: day
+    value: attendance
+
+  - name: WeeklyAttendance
+    period: week
+    value: attendance
+
+  - name: MonthlyAttendance
+    period: month
+    value: attendance
+
+  # -------------------------------------------------------------------
+  # Scenario 2: Daily overtime
+  # Attendance above the expected daily duration, never below zero.
+  # Monday to Friday only, as in the scenario 5 examples.
+  # -------------------------------------------------------------------
+  - name: DailyOvertime
+    period: day
+    when:
+      weekdays: [MON, TUE, WED, THU, FRI]
+    value: attendance
+    subtract:
+      - expectedDuration        # use "8h" here for a fixed limit instead
+    min: 0h
+
+  - name: MonthlyDailyOvertime  # daily overtime added up per month
+    period: month
+    value:
+      wage: DailyOvertime
+
+  # -------------------------------------------------------------------
+  # Scenario 3: Time outside the expected window
+  # -------------------------------------------------------------------
+  - name: OutsideWindow
+    period: day
+    value: attendanceOutsideWindow
+
+  - name: WeeklyOutsideWindow
+    period: week
+    value:
+      wage: OutsideWindow
+
+  # -------------------------------------------------------------------
+  # Scenario 4: Sunday and public holiday work
+  # A Sunday that is also a public holiday gives only the holiday wage,
+  # because SundayWork requires publicHoliday: false.
+  # -------------------------------------------------------------------
+  - name: PublicHolidayWork
+    period: day
+    when:
+      publicHoliday: true
+    value: attendance
+
+  - name: SundayWork
+    period: day
+    when:
+      weekdays: [SUN]
+      publicHoliday: false
+    value: attendance
+
+  - name: MonthlyPublicHolidayWork
+    period: month
+    value:
+      wage: PublicHolidayWork
+
+  - name: MonthlySundayWork
+    period: month
+    value:
+      wage: SundayWork
+
+  # -------------------------------------------------------------------
+  # Scenario 5: Reconcile daily and weekly overtime
+  # Step 1: weekly overtime above 40h, all seven days (helper, hidden).
+  # Step 2: take away the overtime already counted daily.
+  # DailyOvertime itself is not changed.
+  #
+  #   Example A: 42h worked -> 2h weekly, 4h daily -> 0h weekly remains
+  #   Example B: 46h worked -> 6h weekly, 2h daily -> 4h weekly remains
+  # -------------------------------------------------------------------
+  - name: WeeklyOvertimeBeforeReconciliation
+    period: week
+    output: false
+    value: attendance
+    subtract:
+      - 40h
+    min: 0h
+
+  - name: WeeklyOvertime
+    period: week
+    value:
+      wage: WeeklyOvertimeBeforeReconciliation
+    subtract:
+      - wage: DailyOvertime
+    min: 0h
+
+  - name: MonthlyWeeklyOvertime # only weeks fully inside the month count
+    period: month
+    value:
+      wage: WeeklyOvertime

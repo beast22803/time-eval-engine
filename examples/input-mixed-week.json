@@ -1,0 +1,24 @@
+{
+  "days": [
+    { "date": "2026-03-30", "weekday": "MONDAY",    "publicHoliday": false, "expectedDuration": "8h", "expectedWindow": { "start": "09:00", "end": "17:30" } },
+    { "date": "2026-03-31", "weekday": "TUESDAY",   "publicHoliday": false, "expectedDuration": "8h", "expectedWindow": { "start": "09:00", "end": "17:30" } },
+    { "date": "2026-04-01", "weekday": "WEDNESDAY", "publicHoliday": false, "expectedDuration": "8h", "expectedWindow": { "start": "09:00", "end": "17:30" } },
+    { "date": "2026-04-02", "weekday": "THURSDAY",  "publicHoliday": false, "expectedDuration": "8h", "expectedWindow": { "start": "09:00", "end": "17:30" } },
+    { "date": "2026-04-03", "weekday": "FRIDAY",    "publicHoliday": true,  "expectedDuration": "0h" },
+    { "date": "2026-04-04", "weekday": "SATURDAY",  "publicHoliday": false, "expectedDuration": "0h" },
+    { "date": "2026-04-05", "weekday": "SUNDAY",    "publicHoliday": true,  "expectedDuration": "0h" },
+    { "date": "2026-04-12", "weekday": "SUNDAY",    "publicHoliday": false, "expectedDuration": "0h" }
+  ],
+  "attendance": [
+    { "date": "2026-03-30", "start": "09:00", "end": "12:30" },
+    { "date": "2026-03-30", "start": "13:00", "end": "17:30" },
+    { "date": "2026-03-31", "start": "07:30", "end": "12:00" },
+    { "date": "2026-03-31", "start": "12:45", "end": "18:15" },
+    { "date": "2026-04-01", "start": "10:00", "end": "15:00" },
+    { "date": "2026-04-02", "start": "09:00", "end": "13:00" },
+    { "date": "2026-04-02", "start": "14:00", "end": "19:00" },
+    { "date": "2026-04-03", "start": "10:00", "end": "14:00" },
+    { "date": "2026-04-05", "start": "09:00", "end": "12:00" },
+    { "date": "2026-04-12", "start": "10:00", "end": "12:30" }
+  ]
+}

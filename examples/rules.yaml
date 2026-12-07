@@ -1,0 +1,70 @@
+# Rule configuration covering all five scenarios of the assignment.
+#
+# Every rule produces one wage (a named duration). Rules can use the wages of other rules,
+# in any order. Set "output: false" on a rule that is only a stepping stone.
+#
+# Rule types:
+#   attendance  worked time per day; scope: all (default) | inside_window | outside_window
+#   excess      the part of "source" above "threshold" (a duration such as 8h, or "expected")
+#   sum         adds a daily wage up per "period": week | month
+#   subtract    "left" minus "right", never below zero
+# Any daily rule can carry "when" to pick days by weekdays and/or publicHoliday.
+
+rules:
+  # Scenario 1: attendance duration, gaps between intervals excluded.
+  - name: attendance
+    type: attendance
+
+  # Scenario 2: daily overtime above the expected daily duration, minimum zero.
+  - name: daily_overtime
+    type: excess
+    source: attendance
+    threshold: expected
+
+  # Scenario 3: attendance outside the expected working window.
+  - name: outside_window
+    type: attendance
+    scope: outside_window
+
+  # Scenario 4: Sunday work and public holiday work. A Sunday that is also a
+  # public holiday only produces the holiday wage.
+  - name: sunday_work
+    type: attendance
+    when:
+      weekdays: [SUNDAY]
+      publicHoliday: false
+  - name: holiday_work
+    type: attendance
+    when:
+      publicHoliday: true
+
+  # Weekly and monthly aggregation.
+  - name: weekly_attendance
+    type: sum
+    source: attendance
+    period: week
+  - name: monthly_attendance
+    type: sum
+    source: attendance
+    period: month
+  - name: monthly_overtime
+    type: sum
+    source: daily_overtime
+    period: month
+
+  # Scenario 5: weekly overtime above the expected weekly total,
+  # reduced by the overtime already counted per day.
+  - name: weekly_overtime_before_offset
+    type: excess
+    source: weekly_attendance
+    threshold: expected
+    output: false
+  - name: weekly_daily_overtime
+    type: sum
+    source: daily_overtime
+    period: week
+    output: false
+  - name: weekly_overtime
+    type: subtract
+    left: weekly_overtime_before_offset
+    right: weekly_daily_overtime
