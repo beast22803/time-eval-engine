@@ -19,17 +19,20 @@ mvn clean package
 Run an evaluation from the command line:
 
 ```bash
-java -jar target/time-eval.jar examples/input-example-b.json examples/rules-scenario5.yaml
+java -jar target/time-eval.jar examples/input-example-b.json examples/rules.yaml
 ```
 
-Output:
+Output (shortened):
 
 ```
 WAGE                           PERIOD                  DURATION
+attendance                     2026-01-05 Mon            9h 00m
+...
 daily_overtime                 2026-01-05 Mon            1h 00m
 daily_overtime                 2026-01-06 Tue            1h 00m
 ...
 weekly_attendance              week of 2026-01-05       46h 00m
+...
 weekly_overtime_before_offset  week of 2026-01-05        6h 00m
 weekly_daily_overtime          week of 2026-01-05        2h 00m
 weekly_overtime                week of 2026-01-05        4h 00m
@@ -50,8 +53,7 @@ Then `POST http://127.0.0.1:8080/evaluate` with one JSON object holding `days`, 
 
 | File | What it shows |
 |---|---|
-| `examples/rules.yaml` | One rule file covering all five scenarios plus weekly and monthly totals |
-| `examples/rules-scenario5.yaml` | The exact setup of the assignment's scenario 5 examples (8 h per day Mon to Fri, 40 h per week) |
+| `examples/rules.yaml` | The single rule file. It covers all five scenarios plus weekly and monthly totals, and reproduces the assignment's scenario 5 examples |
 | `examples/input-example-a.json` | Example A from the assignment (10, 10, 8, 8, 6, 0, 0) |
 | `examples/input-example-b.json` | Example B from the assignment (9, 9, 8, 8, 8, 4, 0) |
 | `examples/input-mixed-week.json` | Breaks, early and late work, a holiday on a Friday, a holiday on a Sunday, an ordinary Sunday, and a week that spans two months |
@@ -104,8 +106,11 @@ Settings available on every rule:
 **2. Daily overtime**
 
 ```yaml
-- { name: daily_overtime, type: excess, source: attendance, threshold: expected }
+- { name: daily_overtime, type: excess, source: attendance, threshold: expected,
+    when: { weekdays: [MON, TUE, WED, THU, FRI] } }
 ```
+
+Leave out `when` to count overtime on every day.
 
 **3. Time outside the expected window**
 
@@ -124,7 +129,8 @@ Settings available on every rule:
   when: { publicHoliday: true }
 ```
 
-**5. Daily and weekly overtime reconciled**
+**5. Daily and weekly overtime reconciled** (shown here with the fixed values from the assignment;
+`examples/rules.yaml` uses `threshold: expected`, which gives the same 8 h and 40 h for the example weeks)
 
 ```yaml
 - { name: daily_overtime, type: excess, source: attendance, threshold: 8h,
@@ -187,6 +193,8 @@ To add a new rule type: write one class implementing `Rule`, and add one case in
 - A day without an expected window treats all attendance as outside the window.
 - With `threshold: expected` on a weekly or monthly wage, the threshold is the sum of the expected
   durations of the days in that period.
+- Daily overtime in the example rule file is counted Monday to Friday only, as in the assignment's
+  scenario 5 example. Weekend work counts towards weekly overtime instead.
 - Scenario 5 is read as: weekly overtime = max(0, weekly excess minus the week's daily overtime).
   This matches both examples in the assignment.
 

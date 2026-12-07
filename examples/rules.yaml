@@ -16,10 +16,14 @@ rules:
     type: attendance
 
   # Scenario 2: daily overtime above the expected daily duration, minimum zero.
+  # Counted Monday to Friday only; weekend work counts towards weekly overtime instead.
+  # A fixed value such as "threshold: 8h" can be used in place of "expected".
   - name: daily_overtime
     type: excess
     source: attendance
     threshold: expected
+    when:
+      weekdays: [MON, TUE, WED, THU, FRI]
 
   # Scenario 3: attendance outside the expected working window.
   - name: outside_window
@@ -52,18 +56,17 @@ rules:
     source: daily_overtime
     period: month
 
-  # Scenario 5: weekly overtime above the expected weekly total,
-  # reduced by the overtime already counted per day.
+  # Scenario 5: weekly overtime above the expected weekly total (all seven days),
+  # reduced by the overtime already counted per day. Daily overtime is not changed.
+  # A fixed value such as "threshold: 40h" can be used in place of "expected".
   - name: weekly_overtime_before_offset
     type: excess
     source: weekly_attendance
     threshold: expected
-    output: false
   - name: weekly_daily_overtime
     type: sum
     source: daily_overtime
     period: week
-    output: false
   - name: weekly_overtime
     type: subtract
     left: weekly_overtime_before_offset

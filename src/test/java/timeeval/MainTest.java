@@ -27,7 +27,7 @@ class MainTest {
 
     @Test
     void exampleAFromTheAssignment() {
-        int exit = run("examples/input-example-a.json", "examples/rules-scenario5.yaml");
+        int exit = run("examples/input-example-a.json", "examples/rules.yaml");
 
         assertThat(exit).isZero();
         assertThat(line("daily_overtime", "2026-01-05")).endsWith("2h 00m");
@@ -39,7 +39,7 @@ class MainTest {
 
     @Test
     void exampleBFromTheAssignment() {
-        int exit = run("examples/input-example-b.json", "examples/rules-scenario5.yaml");
+        int exit = run("examples/input-example-b.json", "examples/rules.yaml");
 
         assertThat(exit).isZero();
         assertThat(line("weekly_attendance", "week of 2026-01-05")).endsWith("46h 00m");
@@ -69,13 +69,13 @@ class MainTest {
         assertThat(line("weekly_attendance", "week of 2026-03-30")).endsWith("39h 00m");
         assertThat(line("monthly_attendance", "month 2026-03")).endsWith("18h 00m");
         assertThat(line("monthly_attendance", "month 2026-04")).endsWith("23h 30m");
-        // Scenario 5: 39 h worked against 32 h expected = 7 h, minus 2+1+4+3 h daily overtime.
+        // Scenario 5: 39 h worked against 32 h expected = 7 h, minus 2+1+4 h daily overtime (Mon to Fri).
         assertThat(line("weekly_overtime", "week of 2026-03-30")).endsWith("0h 00m");
     }
 
     @Test
     void jsonOutputCanBeRequested() {
-        int exit = run("examples/input-example-b.json", "examples/rules-scenario5.yaml", "--json");
+        int exit = run("examples/input-example-b.json", "examples/rules.yaml", "--json");
 
         assertThat(exit).isZero();
         assertThat(out.toString(StandardCharsets.UTF_8))
