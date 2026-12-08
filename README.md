@@ -237,3 +237,10 @@ the configuration and the calculation together.
 - Intervals that cross midnight are not supported.
 - No rounding rules, breaks deducted automatically, or caps on a wage. Each would be a new rule
   type.
+
+## Use of AI
+
+I used Claude Code to speed up the implementation. I set the direction: test-driven
+development covering every scenario and its edge cases, a framework-free engine with a
+command line entry point first, and the REST endpoint added last. I checked the generated
+code and tests against the assignment before accepting them.
