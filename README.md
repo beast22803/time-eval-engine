@@ -40,14 +40,39 @@ weekly_overtime                week of 2026-01-05        4h 00m
 
 Add `--json` to get the same result as JSON.
 
-Optional HTTP endpoint (a thin wrapper around the same engine):
+### REST endpoint (Spring Boot)
+
+Start the server (the port is optional and defaults to 8080):
 
 ```bash
 java -jar target/time-eval.jar --serve 8080
 ```
 
-Then `POST http://127.0.0.1:8080/evaluate` with one JSON object holding `days`, `attendance` and
-`rules`. It returns the wages as JSON, or status 400 with an `error` message.
+Then send `POST http://127.0.0.1:8080/evaluate` with one JSON object holding `days`, `attendance`
+and `rules`:
+
+```bash
+curl -X POST http://127.0.0.1:8080/evaluate -H 'Content-Type: application/json' -d '{
+  "days": [ { "date": "2026-01-05", "expectedDuration": "8h" } ],
+  "attendance": [ { "date": "2026-01-05", "start": "08:00", "end": "18:30" } ],
+  "rules": [
+    { "name": "attendance", "type": "attendance" },
+    { "name": "daily_overtime", "type": "excess", "source": "attendance", "threshold": "expected" }
+  ]
+}'
+```
+
+Response:
+
+```json
+[
+  { "name": "attendance", "period": "DAY", "periodStart": "2026-01-05", "minutes": 630 },
+  { "name": "daily_overtime", "period": "DAY", "periodStart": "2026-01-05", "minutes": 150 }
+]
+```
+
+Invalid input or invalid rules return status 400 with `{ "error": "<reason>" }`. The `rules` list
+uses the same settings as the YAML file, written as JSON.
 
 ## Example files
 
@@ -158,7 +183,8 @@ timeeval.model    Interval, TimeWindow, DayInfo, EvaluationInput   plain data pl
 timeeval.rules    Rule, the four rule types, DayCondition, RuleSet  the calculations
 timeeval.engine   Engine, Period, Series, Wage                      runs rules, collects wages
 timeeval.config   RuleConfigLoader, InputLoader                     the only code that knows file formats
-timeeval.cli      Main, RestServer                                  thin entry points
+timeeval.cli      Main                                              command-line entry point
+timeeval.web      EvaluationController, ApiExceptionHandler         Spring Boot REST layer
 ```
 
 - **Small building blocks instead of one class per scenario.** No Java class knows about "Sunday
@@ -172,6 +198,10 @@ timeeval.cli      Main, RestServer                                  thin entry p
 - **Whole minutes as `long`** are used inside the engine, so there is no rounding.
 - **The engine has no framework and no file access.** It takes objects and returns objects, which
   keeps it easy to test and to put behind any entry point.
+- **Spring Boot is used only for the REST layer.** Only the `timeeval.web` package contains Spring
+  code. The controller passes the request to the same loaders and engine the command line uses, so
+  both entry points accept the same format and report the same errors. Running the command line
+  with two files does not start Spring at all.
 
 To add a new rule type: write one class implementing `Rule`, and add one case in `RuleConfigLoader`.
 
@@ -214,7 +244,7 @@ To add a new rule type: write one class implementing `Rule`, and add one case in
 
 ## Tests
 
-103 tests, run with `mvn test`. Rule tests go through the real configuration loader, so they test
+107 tests, run with `mvn test`. Rule tests go through the real configuration loader, so they test
 the configuration and the calculation together.
 
 | Test class | Covers |
@@ -227,12 +257,13 @@ the configuration and the calculation together.
 | `AggregationTest` | Weekly and monthly sums, month boundaries |
 | `RuleConfigTest` | Accepted formats and every configuration error |
 | `ModelTest`, `InputLoaderTest` | Input validation |
-| `MainTest`, `RestServerTest` | End to end with the example files, and the HTTP endpoint |
+| `MainTest` | The command line, end to end with the example files |
+| `EvaluationControllerTest` | The REST endpoint over real HTTP against the running Spring Boot application, including examples A and B |
 
 ## Not done
 
-- The HTTP endpoint is minimal: one route, local address only, no authentication. It is a wrapper
-  to show the engine is independent of the entry point, not a production API.
+- The REST layer has one route, listens on the local machine only (`server.address` in
+  `application.properties`) and has no authentication or API documentation page.
 - Only one employee per evaluation, as allowed by the assignment.
 - Intervals that cross midnight are not supported.
 - No rounding rules, breaks deducted automatically, or caps on a wage. Each would be a new rule

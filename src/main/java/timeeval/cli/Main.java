@@ -3,7 +3,6 @@ package timeeval.cli;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
-import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -13,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.springframework.boot.SpringApplication;
 import timeeval.config.InputLoader;
 import timeeval.config.RuleConfigLoader;
 import timeeval.engine.Engine;
@@ -21,8 +21,12 @@ import timeeval.model.EvaluationInput;
 import timeeval.model.InputException;
 import timeeval.rules.ConfigException;
 import timeeval.rules.RuleSet;
+import timeeval.web.TimeEvalApplication;
 
-/** Command-line entry point: reads an input file and a rule file, prints the wages. */
+/**
+ * Entry point. With two files it evaluates them and prints the wages, without starting Spring.
+ * With --serve it starts the Spring Boot REST application instead.
+ */
 public final class Main {
 
     private static final String USAGE = """
@@ -31,11 +35,10 @@ public final class Main {
 
     private Main() {}
 
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) {
         if (args.length > 0 && args[0].equals("--serve")) {
-            int port = args.length > 1 ? Integer.parseInt(args[1]) : 8080;
-            RestServer.start(port);
-            System.out.println("Listening on http://127.0.0.1:" + port + "/evaluate (Ctrl+C to stop)");
+            String[] springArgs = args.length > 1 ? new String[] {"--server.port=" + args[1]} : new String[0];
+            SpringApplication.run(TimeEvalApplication.class, springArgs);
             return;
         }
         System.exit(run(args, System.out, System.err));
